@@ -585,10 +585,15 @@ class OrderController extends Controller
         return redirect()->route('order.view_details', $order)->withSuccess('Data updated');
     }
 
-    private function processCompletedOrder($request, $order)
+    private function processCompletedOrder($request, $order, bool $revertingCancelled = false)
     {
         $order = Order::lockForUpdate()->find($order->id);
-        if (in_array($order->status, ['completed', 'cancelled'], true)) {
+        // Normal flow: only pending/processing orders can be completed.
+        // Admin revert flow: only a cancelled order can be completed.
+        $blocked = $revertingCancelled
+            ? $order->status !== 'cancelled'
+            : in_array($order->status, ['completed', 'cancelled'], true);
+        if ($blocked) {
             throw new \Exception('Order is already ' . $order->status . '.');
         }
 
@@ -731,13 +736,28 @@ class OrderController extends Controller
 
     public function revert_status(Request $request, Order $order)
     {
-        if (Auth::user()->role_id <> 1) {
-            return back()->withErrors('Access Denied');
+        // Admin only (also enforced by the role:1 route middleware)
+        if ((int) Auth::user()->role_id !== 1) {
+            abort(403, 'Access denied');
         }
+
+        $request->validate([
+            'status'                => 'required|in:completed,pending',
+            'bank_setting_id'       => 'required_if:status,completed|nullable|exists:bank_settings,id',
+            'idr_cost_for_transfer' => 'nullable|numeric|min:0',
+            'remarks'               => 'nullable|string|max:1000',
+            'receipt'               => 'nullable|file|max:10240|mimes:' . implode(',', self::ALLOWED_UPLOAD_EXTENSIONS),
+        ]);
 
         if ($order->status == 'cancelled' && $request->status == 'completed') {
             try {
                 DB::transaction(function () use ($request, $order) {
+                    // Re-check under lock so the same order can't be reverted twice.
+                    $order = Order::lockForUpdate()->find($order->id);
+                    if ($order->status !== 'cancelled') {
+                        throw new \Exception('Order is no longer cancelled.');
+                    }
+
                     // Deduct refunded points
                     $user = User::lockForUpdate()->find($order->user_id);
                     $point_before = $user->point;
@@ -770,7 +790,7 @@ class OrderController extends Controller
 
                     $order->details()->withTrashed()->restore();
 
-                    $this->processCompletedOrder($request, $order);
+                    $this->processCompletedOrder($request, $order, true);
 
                 });
             } catch (\Exception $e) {
@@ -866,6 +886,8 @@ class OrderController extends Controller
 
             return redirect()->route('order.view_details', $order)->withSuccess('Data updated');
         }
+
+        return back()->withErrors('This order cannot be reverted from ' . $order->status . ' to ' . $request->status . '.');
     }
 
     /** Fields an order creator may set from the form. */
