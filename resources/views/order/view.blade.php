@@ -113,6 +113,28 @@
                     <small class="text-muted text-uppercase">{{ __('sidebar.amount') }}</small>
                     <ul class="list-unstyled mt-3 mb-0">
                         <li class="d-flex align-items-center mb-3">
+                            <i class="bx bxl-react text-info me-2"></i>
+                            <div class="d-flex flex-wrap">
+                                <span class="fw-medium me-2">{{ __('sidebar.idr_amount') }}</span>
+                                <span>{{ number_format($order->idr_amount ?? 0) }}</span>
+                            </div>
+                        </li>
+                        
+                        <li class="d-flex align-items-center mb-3">
+                            <i class="bx bxl-react text-info me-2"></i>
+                            <div class="d-flex flex-wrap">
+                                <span class="fw-medium me-2">{{ __('sidebar.idr_rate') }}</span>
+                                <span>{{ $order->idr_rate ?? 0 }}</span>
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-center mb-3">
+                            <i class="bx bxl-github text-primary me-2"></i>
+                            <div class="d-flex flex-wrap">
+                                <span class="fw-medium me-2">MYR</span>
+                                <span>{{ number_format($order->myr_amount ?? 0, 2) }}</span>
+                            </div>
+                        </li>
+                        <li class="d-flex align-items-center mb-3">
                             <i class="bx bxl-github text-primary me-2"></i>
                             <div class="d-flex flex-wrap">
                                 <span class="fw-medium me-2">{{ __('sidebar.processing_fees') }}</span>
@@ -125,28 +147,7 @@
                                 <span class="fw-medium me-2">{{ __('sidebar.total_myr') }}</span>
                                 <span>{{ number_format($order->total_amount ?? 0, 2) }}</span>
                             </div>
-                        </li>
-                        <li class="d-flex align-items-center mb-3">
-                            <i class="bx bxl-github text-primary me-2"></i>
-                            <div class="d-flex flex-wrap">
-                                <span class="fw-medium me-2">MYR</span>
-                                <span>{{ number_format($order->myr_amount ?? 0, 2) }}</span>
-                            </div>
-                        </li>
-                        <li class="d-flex align-items-center mb-3">
-                            <i class="bx bxl-react text-info me-2"></i>
-                            <div class="d-flex flex-wrap">
-                                <span class="fw-medium me-2">{{ __('sidebar.idr_rate') }}</span>
-                                <span>{{ $order->idr_rate ?? 0 }}</span>
-                            </div>
-                        </li>
-                        <li class="d-flex align-items-center mb-3">
-                            <i class="bx bxl-react text-info me-2"></i>
-                            <div class="d-flex flex-wrap">
-                                <span class="fw-medium me-2">{{ __('sidebar.idr_amount') }}</span>
-                                <span>{{ number_format($order->idr_amount ?? 0) }}</span>
-                            </div>
-                        </li>
+                        </li> 
                     </ul>
                 </div>
             </div>
